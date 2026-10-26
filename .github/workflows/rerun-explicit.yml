@@ -1,0 +1,27 @@
+name: rerun-explicit
+on: [push, workflow_dispatch]
+jobs:
+  e1:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ok
+  e2:
+    runs-on: ubuntu-latest
+    steps:
+      - run: '[ "${{ github.run_attempt }}" -ge 2 ] || exit 1'
+  e3:
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1
+  gate:
+    needs: [e1, e2, e3]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "attempt=${{ github.run_attempt }}"
+          echo "RESULTS: e1=${{ needs.e1.result }} e2=${{ needs.e2.result }} e3=${{ needs.e3.result }}"
+          echo "any_cancelled=${{ contains(needs.*.result, 'cancelled') }} any_failure=${{ contains(needs.*.result, 'failure') }}"
+          cat <<'JSON'
+          ${{ toJSON(needs) }}
+          JSON

@@ -1,0 +1,29 @@
+name: fail-one
+on: [push, workflow_dispatch]
+jobs:
+  m:
+    name: m (shard ${{ matrix.shard }}/${{ strategy.job-total }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - run: |
+          echo "shard=${{ matrix.shard }} attempt=${{ github.run_attempt }}"
+          case "${{ matrix.shard }}" in
+            2) exit 1 ;;
+          esac
+  gate:
+    needs: [m]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "attempt=${{ github.run_attempt }}"
+          echo "RESULTS: m=${{ needs.m.result }}"
+          echo "any_cancelled=${{ contains(needs.*.result, 'cancelled') }} any_failure=${{ contains(needs.*.result, 'failure') }}"
+          cat <<'JSON'
+          ${{ toJSON(needs) }}
+          JSON
